@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GeoScope - Multi-Agent Location Super-App</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="GeoScope is an advanced, multi-agent location dashboard aggregating real-time weather, environmental AQI, timezone offset, celestial solar/lunar cycles, and Gemini-driven AI weather alerts.">
+  <meta name="theme-color" content="#1a73e8">
+  
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="https://fonts.gstatic.com/s/i/materialiconsround/explore/v12/24px.svg">
+  
+  <!-- Google Fonts & Material Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+  
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="index.css">
+</head>
+<body class="md-light">
+
+  <!-- ONBOARDING & PERMISSION OVERLAY -->
+  <div id="onboarding-overlay" class="overlay active">
+    <div class="card onboarding-card">
+      <div class="onboarding-header">
+        <span class="material-icons-round brand-icon">explore</span>
+        <h1 id="onboarding-title">Welcome to GeoScope</h1>
+        <p id="onboarding-subtitle">Your hyper-local environmental & astronomical intelligence engine.</p>
+      </div>
+
+      <!-- Step 1A: Language Selector -->
+      <div id="step-language" class="onboarding-step active">
+        <label for="language-select" id="lang-label" class="field-label">Select Interface Language / ভাষা নির্বাচন করুন / भाषा चुनें</label>
+        <div class="select-wrapper">
+          <select id="language-select">
+            <option value="en">English (US)</option>
+            <option value="bn">বাংলা (Bengali)</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+          </select>
+        </div>
+        <button id="btn-next-lang" class="btn btn-primary btn-full">
+          <span class="btn-text">Proceed / এগিয়ে যান / आगे बढ़ें</span>
+          <span class="material-icons-round btn-icon">arrow_forward</span>
+        </button>
+      </div>
+
+      <!-- Step 1B: Location Request / Search -->
+      <div id="step-location" class="onboarding-step">
+        <div class="location-prompt-box">
+          <span class="material-icons-round location-lottie">my_location</span>
+          <h3 id="location-prompt-title">Location Permission Required</h3>
+          <p id="location-prompt-text">GeoScope requires geocoordinates to sync weather, astronomical, and environmental data for your current location.</p>
+        </div>
+
+        <button id="btn-request-location" class="btn btn-primary btn-full">
+          <span class="material-icons-round">near_me</span>
+          <span id="btn-allow-text">Allow Location Access</span>
+        </button>
+
+        <!-- Manual Search Input (Hidden initially, slides in if denied) -->
+        <div id="manual-search-container" class="manual-search-box hidden">
+          <div class="divider">
+            <span id="divider-text">OR SEARCH MANUALLY</span>
+          </div>
+          <div class="input-field">
+            <span class="material-icons-round input-icon">search</span>
+            <input type="text" id="manual-search-input" placeholder="Type city, state, or country name...">
+            <button id="btn-clear-search" class="icon-btn hidden"><span class="material-icons-round">close</span></button>
+          </div>
+          <div id="search-results-dropdown" class="search-dropdown hidden"></div>
+        </div>
+      </div>
+
+      <!-- Step 1C: Location Preview -->
+      <div id="step-preview" class="onboarding-step">
+        <h3 id="preview-title">Verify Location</h3>
+        <div class="preview-details-card">
+          <div class="preview-row">
+            <span class="material-icons-round">place</span>
+            <div class="preview-info">
+              <div id="preview-city-country" class="preview-value">-</div>
+              <div id="preview-lbl-place" class="preview-label">Detected Location</div>
+            </div>
+          </div>
+          <div class="preview-grid">
+            <div>
+              <div class="preview-label">Latitude</div>
+              <div id="preview-lat" class="preview-value">--</div>
+            </div>
+            <div>
+              <div class="preview-label">Longitude</div>
+              <div id="preview-lon" class="preview-value">--</div>
+            </div>
+            <div>
+              <div class="preview-label">Altitude</div>
+              <div id="preview-alt" class="preview-value">--</div>
+            </div>
+          </div>
+        </div>
+        <button id="btn-confirm-location" class="btn btn-primary btn-full">
+          <span class="material-icons-round">check_circle</span>
+          <span id="btn-confirm-text">Confirm & Proceed</span>
+        </button>
+      </div>
+
+      <!-- STEP 2: PROFILE & MULTI-LOCATION SETUP (V2) -->
+      <div id="step-profile-v2" class="onboarding-step">
+        <h3 id="profile-title">Profile & Multi-Location Sync</h3>
+        
+        <!-- Google OAuth Mock -->
+        <div class="oauth-box">
+          <p id="oauth-desc">Sync your dashboard settings, search history, and coordinates across devices securely.</p>
+          <button id="btn-google-oauth" class="btn btn-outline btn-full">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google Logo" class="google-logo">
+            <span id="btn-oauth-text">Sign in with Google</span>
+          </button>
+          <div id="oauth-success-badge" class="oauth-badge hidden">
+            <span class="material-icons-round">verified_user</span>
+            <span id="oauth-user-name">Signed in as Demo User</span>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Track Multiple Places -->
+        <div class="multi-location-box">
+          <label class="field-label" id="lbl-multi-location">Want to track multiple places? (Add up to 3)</label>
+          <div class="input-field">
+            <span class="material-icons-round input-icon">add_location</span>
+            <input type="text" id="secondary-location-input" placeholder="Search & add location...">
+            <div id="secondary-results-dropdown" class="search-dropdown hidden"></div>
+          </div>
+          <div id="selected-locations-chips" class="location-chips-container"></div>
+        </div>
+
+        <button id="btn-initialize-pipeline" class="btn btn-primary btn-full">
+          <span class="material-icons-round">bolt</span>
+          <span id="btn-harvest-text">Harvest Environmental Data</span>
+        </button>
+      </div>
+
+      <!-- STEP 3: CONCURRENT DATA HARVESTER STATUS -->
+      <div id="step-harvest-status" class="onboarding-step">
+        <h3 id="harvest-title">Orchestrating Data Harvesters</h3>
+        <p id="harvest-desc" class="sub-caption">Connecting to spatial APIs concurrently...</p>
+        
+        <ul class="harvest-checklist">
+          <li id="chk-geonames" class="waiting">
+            <span class="material-icons-round status-icon">pending</span>
+            <span class="chk-label">Geonames / Reverse Geocoder</span>
+          </li>
+          <li id="chk-weather" class="waiting">
+            <span class="material-icons-round status-icon">pending</span>
+            <span class="chk-label">OpenWeatherMap Climate Engine</span>
+          </li>
+          <li id="chk-timezone" class="waiting">
+            <span class="material-icons-round status-icon">pending</span>
+            <span class="chk-label">TimezoneDB Offset Sync</span>
+          </li>
+          <li id="chk-solar" class="waiting">
+            <span class="material-icons-round status-icon">pending</span>
+            <span class="chk-label">Sunrise-Sunset Solar Tracker</span>
+          </li>
+          <li id="chk-lunar" class="waiting">
+            <span class="material-icons-round status-icon">pending</span>
+            <span class="chk-label">MoonCalc Lunar Phase Analyzer</span>
+          </li>
+        </ul>
+
+        <div class="progress-bar-container">
+          <div id="harvest-progress" class="progress-bar-fill" style="width: 0%"></div>
+        </div>
+
+        <button id="btn-generate-dashboard" class="btn btn-primary btn-full disabled" disabled>
+          <span class="material-icons-round">dashboard</span>
+          <span id="btn-dashboard-text">Generate GeoScope Dashboard</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL (API Keys Manager) -->
+  <div id="settings-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>GeoScope System Settings</h2>
+        <button id="btn-close-settings" class="icon-btn"><span class="material-icons-round">close</span></button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Configure API credentials to transition from <strong>Evaluation Mode</strong> (mock fallbacks) to <strong>Production Mode</strong> (live data streams).</p>
+        
+        <div class="settings-form">
+          <div class="input-group">
+            <label for="key-gemini" class="field-label">Google Gemini API Key</label>
+            <input type="password" id="key-gemini" class="text-input" placeholder="AI insights & alerts streaming key...">
+          </div>
+          <div class="input-group">
+            <label for="key-weather" class="field-label">OpenWeatherMap API Key</label>
+            <input type="password" id="key-weather" class="text-input" placeholder="AQI, weather, and 5-day forecasts...">
+          </div>
+          <div class="input-group">
+            <label for="key-timezone" class="field-label">TimezoneDB API Key</label>
+            <input type="password" id="key-timezone" class="text-input" placeholder="Timezone resolving keys...">
+          </div>
+          <div class="input-group">
+            <label for="key-geonames" class="field-label">GeoNames Username</label>
+            <input type="text" id="key-geonames" class="text-input" placeholder="Registered free username...">
+          </div>
+
+          <div class="toggle-group">
+            <div class="toggle-text">
+              <span class="toggle-title">Force Evaluation Mode</span>
+              <span class="toggle-desc">Simulate API outputs with mathematically accurate local client-side calculators.</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-force-evaluation" checked>
+              <span class="slider round"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP STRUCTURE -->
+  <div class="app-container">
+
+    <!-- AD SPONSOR BANNER (TOP) -->
+    <div class="ad-banner-container top-margin">
+      <div class="ad-label">Sponsored</div>
+      <div class="ad-placeholder">
+        <span class="material-icons-round">ads_click</span>
+        <span class="ad-title">Advertise with GeoScope - Reach hyper-local target audiences based on real-time geolocations.</span>
+      </div>
+    </div>
+
+    <!-- HEADER SECTION -->
+    <header class="dashboard-header">
+      <div class="header-branding">
+        <span class="material-icons-round logo-icon">explore</span>
+        <div class="brand-text">
+          <span class="app-title">GeoScope</span>
+          <span class="app-tagline">Multi-Agent Location Super-App</span>
+        </div>
+      </div>
+
+      <!-- DYNAMIC META BAR -->
+      <div class="dynamic-meta-bar">
+        <div class="meta-item location-meta">
+          <span class="material-icons-round meta-icon text-accent">place</span>
+          <span id="meta-location-string">Detecting location...</span>
+        </div>
+        <div class="meta-item time-meta">
+          <span class="material-icons-round meta-icon text-accent">schedule</span>
+          <span id="meta-time-string">--:--:--</span>
+        </div>
+        <div class="meta-item dst-meta">
+          <span id="badge-dst" class="badge badge-inactive">DST INACTIVE</span>
+        </div>
+      </div>
+
+      <!-- CONTROLS & LANGUAGE -->
+      <div class="header-controls">
+        <!-- Sticky Language Dropdown -->
+        <div class="language-dropdown-wrapper">
+          <select id="header-language-select">
+            <option value="en">EN</option>
+            <option value="bn">BN</option>
+            <option value="hi">HI</option>
+          </select>
+        </div>
+
+        <button id="btn-settings-toggle" class="icon-btn-filled" title="System Settings">
+          <span class="material-icons-round">settings</span>
+        </button>
+
+        <button id="btn-refresh" class="btn btn-primary-filled" title="Force refresh and restart agent pipeline">
+          <span class="material-icons-round">refresh</span>
+          <span class="refresh-btn-text">Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- LOCATION MANAGER VIEW SWITCHER (V2) -->
+    <div id="location-manager-bar" class="location-manager-bar hidden">
+      <span class="manager-label" id="lbl-switch-view">Switch Active Location View:</span>
+      <div id="location-view-chips" class="location-chips">
+        <!-- Will dynamically populate with: Primary Location, Saved Secondary 1, 2, 3 -->
+      </div>
+    </div>
+
+    <!-- AGENT STATUS PANEL -->
+    <section class="agent-status-panel">
+      <h2 class="section-title" id="lbl-agent-status-title">Orchestrator Agent Status</h2>
+      <div class="agent-track-grid">
+        
+        <div class="agent-status-card" id="card-agent-location">
+          <div class="agent-details">
+            <span class="material-icons-round agent-icon">travel_explore</span>
+            <div>
+              <div class="agent-name">LocationAgent</div>
+              <div class="agent-role" id="lbl-role-location">Permissions & Geocoding</div>
+            </div>
+          </div>
+          <div class="agent-status-badge waiting">Waiting</div>
+        </div>
+
+        <div class="agent-status-card" id="card-agent-weather">
+          <div class="agent-details">
+            <span class="material-icons-round agent-icon">cloud_queue</span>
+            <div>
+              <div class="agent-name">WeatherHarvester</div>
+              <div class="agent-role" id="lbl-role-weather">Atmospheric Metrics</div>
+            </div>
+          </div>
+          <div class="agent-status-badge waiting">Waiting</div>
+        </div>
+
+        <div class="agent-status-card" id="card-agent-celestial">
+          <div class="agent-details">
+            <span class="material-icons-round agent-icon">wb_sunny</span>
+            <div>
+              <div class="agent-name">CelestialCalculator</div>
+              <div class="agent-role" id="lbl-role-celestial">Astro Math & Time</div>
+            </div>
+          </div>
+          <div class="agent-status-badge waiting">Waiting</div>
+        </div>
+
+        <div class="agent-status-card" id="card-agent-insight">
+          <div class="agent-details">
+            <span class="material-icons-round agent-icon">psychology</span>
+            <div>
+              <div class="agent-name">InsightAgent</div>
+              <div class="agent-role" id="lbl-role-insight">AI Safety & Comfort</div>
+            </div>
+          </div>
+          <div class="agent-status-badge waiting">Waiting</div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- DYNAMIC DATA GRID (RESPONSIVE MASONRY/GRID) -->
+    <main class="dashboard-grid">
+      
+      <!-- COLUMN 1 -->
+      <div class="grid-column">
+        
+        <!-- CARD A: Geocoordinates Panel -->
+        <section class="card data-card" id="panel-coordinates">
+          <div class="card-header">
+            <span class="material-icons-round card-icon">navigation</span>
+            <h3 id="lbl-card-coord-title">Geocoordinates</h3>
+          </div>
+          <div class="card-content coord-grid">
+            <div class="coord-item">
+              <span class="coord-lbl">Latitude</span>
+              <span class="coord-val" id="val-lat">--</span>
+            </div>
+            <div class="coord-item">
+              <span class="coord-lbl">Longitude</span>
+              <span class="coord-val" id="val-lon">--</span>
+            </div>
+            <div class="coord-item double-col">
+              <span class="coord-lbl">Altitude</span>
+              <span class="coord-val" id="val-alt">--</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- CARD E: 5-Day Forecast -->
+        <section class="card data-card" id="panel-forecast">
+          <div class="card-header">
+            <span class="material-icons-round card-icon">calendar_month</span>
+            <h3 id="lbl-card-forecast-title">5-Day Environmental Forecast</h3>
+          </div>
+          <div class="card-content scroll-container">
+            <div id="forecast-strip" class="forecast-strip">
+              <!-- Dynamically populated daily panels -->
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- COLUMN 2 -->
+      <div class="grid-column">
+        
+        <!-- CARD B: Climate Hub -->
+        <section class="card data-card" id="panel-climate">
+          <div class="card-header">
+            <span class="material-icons-round card-icon">thermostat</span>
+            <h3 id="lbl-card-climate-title">Climate Hub</h3>
+          </div>
+          <div class="card-content">
+            <div class="climate-main">
+              <span class="material-icons-round climate-huge-icon" id="icon-weather-main">wb_sunny</span>
+              <div class="climate-temp-box">
+                <span class="main-temp" id="val-temp">--</span>
+                <span class="temp-unit">°C</span>
+              </div>
+            </div>
+            <div class="climate-grid">
+              <div class="climate-metric">
+                <span class="metric-label" id="lbl-minmax">Bounds (Min / Max)</span>
+                <span class="metric-val" id="val-temp-minmax">-- / --</span>
+              </div>
+              <div class="climate-metric">
+                <span class="metric-label" id="lbl-wind">Wind Speed</span>
+                <span class="metric-val" id="val-wind">-- km/h</span>
+              </div>
+              <div class="climate-metric double-col">
+                <span class="metric-label" id="lbl-humidity">Relative Humidity</span>
+                <span class="metric-val" id="val-humidity">-- %</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CARD C: Environment Tracker -->
+        <section class="card data-card" id="panel-environment">
+          <div class="card-header">
+            <span class="material-icons-round card-icon">co2</span>
+            <h3 id="lbl-card-env-title">Environment Tracker</h3>
+          </div>
+          <div class="card-content env-grid">
+            <div class="aqi-card">
+              <div class="aqi-title-row">
+                <span class="aqi-lbl" id="lbl-aqi">Air Quality Index (AQI)</span>
+                <span class="aqi-badge badge-good" id="badge-aqi">Good</span>
+              </div>
+              <div class="aqi-gauge-wrapper">
+                <span class="aqi-val" id="val-aqi">--</span>
+                <div class="aqi-slider-bg">
+                  <div class="aqi-slider-pointer" id="pointer-aqi" style="left: 0%"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="precipitation-card">
+              <span class="precip-lbl" id="lbl-precip">Precipitation / Snow Risk</span>
+              <div class="gauge-dial-container">
+                <div class="gauge-dial">
+                  <svg class="dial-svg" viewBox="0 0 100 50">
+                    <path class="dial-bg" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#ddd" stroke-width="8"></path>
+                    <path class="dial-fill" id="fill-precip" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#1a73e8" stroke-width="8" stroke-dasharray="125" stroke-dashoffset="125"></path>
+                  </svg>
+                  <span class="dial-val" id="val-precip">--%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- COLUMN 3 -->
+      <div class="grid-column">
+        
+        <!-- CARD D: Celestial Orbit -->
+        <section class="card data-card" id="panel-celestial">
+          <div class="card-header">
+            <span class="material-icons-round card-icon">brightness_low</span>
+            <h3 id="lbl-card-celestial-title">Celestial Orbit</h3>
+          </div>
+          <div class="card-content celestial-grid">
+            <div class="solar-column">
+              <h4 class="orbit-sub-title" id="lbl-sun-cycle">Solar Cycle</h4>
+              <div class="orbit-row">
+                <span class="material-icons-round solar-icon rise">wb_twilight</span>
+                <div>
+                  <div class="orbit-lbl" id="lbl-sunrise">Sunrise</div>
+                  <div class="orbit-val" id="val-sunrise">--:--</div>
+                </div>
+              </div>
+              <div class="orbit-row">
+                <span class="material-icons-round solar-icon set">wb_sunny</span>
+                <div>
+                  <div class="orbit-lbl" id="lbl-sunset">Sunset</div>
+                  <div class="orbit-val" id="val-sunset">--:--</div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="lunar-column">
+              <h4 class="orbit-sub-title" id="lbl-moon-cycle">Lunar Cycle</h4>
+              <div class="orbit-row">
+                <span class="material-icons-round lunar-icon">nights_stay</span>
+                <div>
+                  <div class="orbit-lbl" id="lbl-moon-phase">Moon Phase</div>
+                  <div class="orbit-val font-small" id="val-moon-phase">Waxing Gibbous</div>
+                </div>
+              </div>
+              <div class="orbit-row">
+                <span class="material-icons-round lunar-icon text-accent">schedule</span>
+                <div>
+                  <div class="orbit-lbl">Rise/Set</div>
+                  <div class="orbit-val font-small" id="val-moon-rise-set">--:-- / --:--</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- NEARBY PLACES CAROUSEL -->
+        <section class="card data-card" id="panel-nearby">
+          <div class="card-header">
+            <span class="material-icons-round card-icon">map</span>
+            <h3 id="lbl-card-places-title">Nearby Places of Interest</h3>
+          </div>
+          <div class="card-content scroll-container">
+            <div id="places-carousel" class="places-carousel">
+              <!-- Dynamically populated places cards -->
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+    </main>
+
+    <!-- AI STRATEGIC ALERTS SECTION -->
+    <section class="ai-alerts-panel card" id="panel-ai-alerts">
+      <div class="ai-alerts-header">
+        <div class="ai-badge-group">
+          <span class="material-icons-round ai-pulsing-icon">psychology</span>
+          <span class="ai-badge" id="lbl-badge-ai">AI Environmental Assistant</span>
+        </div>
+        <div id="ai-generating-indicator" class="loading-dots hidden">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="ai-alerts-body">
+        <p id="ai-summary-text" class="ai-summary">
+          <!-- Live streamed paragraph -->
+          Initializing environmental synthesis agent...
+        </p>
+        <ul id="ai-recommendations-list" class="ai-bullets">
+          <!-- Live streamed bullet points -->
+        </ul>
+      </div>
+    </section>
+
+    <!-- AD SPONSOR BANNER (BOTTOM) -->
+    <div class="ad-banner-container bottom-margin">
+      <div class="ad-label">Sponsored</div>
+      <div class="ad-placeholder">
+        <span class="material-icons-round">shopping_bag</span>
+        <span class="ad-title">Exclusive Deals Near You! Powered by GeoScope hyper-location matches.</span>
+      </div>
+    </div>
+
+    <!-- COLLAPSIBLE OPERATIONS CONSOLE -->
+    <footer class="console-wrapper collapsed" id="ops-console">
+      <button class="console-toggle-btn" id="btn-toggle-console">
+        <span class="material-icons-round console-toggle-icon">keyboard_arrow_up</span>
+        <span id="lbl-console-title">Agent Operations Console</span>
+        <span class="console-indicator" id="console-live-tag">LIVE STREAMS</span>
+      </button>
+      <div class="console-body">
+        <div class="console-actions">
+          <button id="btn-clear-console" class="btn btn-outline btn-small"><span class="material-icons-round">delete</span> Clear Console</button>
+          <span class="console-sub-label">Real-time Hook Event Trace Log (JSON format)</span>
+        </div>
+        <div id="console-logs-stream" class="console-log-viewport">
+          <!-- App logs appended here -->
+          <div class="console-log-line font-mono"><span class="log-time">[12:46:18]</span> <span class="log-success">[System]</span> Orchestrator loaded. Waiting for user interaction.</div>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Custom Javascript Scripts -->
+  <script src="app.js" type="module"></script>
+</body>
+</html>
